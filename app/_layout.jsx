@@ -3,7 +3,24 @@ import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import React, { useEffect } from 'react';
 import { View } from 'react-native';
-import '../global.css'; 
+// Universal localStorage polyfill for React Native Android / iOS
+if (typeof globalThis.localStorage === 'undefined' || !globalThis.localStorage) {
+  const _memoryStore = new Map();
+  globalThis.localStorage = {
+    getItem: (key) => _memoryStore.get(String(key)) ?? null,
+    setItem: (key, value) => _memoryStore.set(String(key), String(value)),
+    removeItem: (key) => _memoryStore.delete(String(key)),
+    clear: () => _memoryStore.clear(),
+  };
+}
+if (typeof window !== 'undefined') {
+  if (!window.localStorage) {
+    window.localStorage = globalThis.localStorage;
+  }
+} else {
+  global.window = globalThis;
+  global.window.localStorage = globalThis.localStorage;
+}
 
 SplashScreen.hideAsync().catch(() => {});
 

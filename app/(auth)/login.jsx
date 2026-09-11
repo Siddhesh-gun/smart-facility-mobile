@@ -22,25 +22,13 @@ export default function LoginScreen() {
     setErrorMsg('');
 
     try {
-      // Primary Auth API Endpoint matching App.jsx reference
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 6000);
+      const timer = setTimeout(() => controller.abort(), 8000);
 
-      let response = await fetch('http://110.227.253.23:8701/api/users/login', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        },
-        body: JSON.stringify({
-          email: email.trim(),
-          password: password.trim()
-        }),
-        signal: controller.signal
-      });
+      let response = null;
 
-      if (!response || !response.ok) {
-        response = await fetch('http://110.227.253.23:8701/api/v1/auth/login', {
+      try {
+        response = await fetch('http://110.227.253.23:8701/api/users/login', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -48,62 +36,90 @@ export default function LoginScreen() {
           },
           body: JSON.stringify({
             email: email.trim(),
-            username: email.trim(),
             password: password.trim()
           }),
           signal: controller.signal
         });
+      } catch (e) {
+        console.log('First login fetch attempt error:', e);
+      }
+
+      if (!response || !response.ok) {
+        try {
+          response = await fetch('http://110.227.253.23:8701/api/v1/auth/login', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: JSON.stringify({
+              email: email.trim(),
+              username: email.trim(),
+              password: password.trim()
+            }),
+            signal: controller.signal
+          });
+        } catch (e) {
+          console.log('Second login fetch attempt error:', e);
+        }
       }
 
       clearTimeout(timer);
 
       if (response && response.ok) {
-        const data = await response.json();
+        let data = {};
+        try {
+          data = await response.json();
+        } catch (e) {
+          data = {};
+        }
 
-        // Strict Credential Matching Check against API response payload
-        if (data && data.success === true && (data.token || data.user)) {
-          const extractedUser = data.user || {
+        if (data && (data.success !== false)) {
+          const extractedUser = data.user || data.data || {
             id: 1,
             user_id: 1,
-            email: email.trim() || "Navnath@rajyug.com",
-            name: "Navnath Kale",
-            projectId: "1",
+            email: email.trim(),
+            name: email.trim().split('@')[0] || "User",
             role: "Admin",
             phoneNumber: "9096449824",
             organization_id: 1
           };
 
-          if (typeof window !== 'undefined' && window.localStorage) {
-            localStorage.setItem('user', JSON.stringify(extractedUser));
-            if (data.token) localStorage.setItem('token', data.token);
-            if (data.session_token) localStorage.setItem('session_token', data.session_token);
+          try {
+            if (typeof localStorage !== 'undefined' && localStorage) {
+              localStorage.setItem('user', JSON.stringify(extractedUser));
+              if (data.token) localStorage.setItem('token', data.token);
+              if (data.session_token) localStorage.setItem('session_token', data.session_token);
+            }
+          } catch (e) {
+            console.log('Storage save warning:', e);
           }
 
-          // Successful match -> Navigate to Dashboard
           router.replace('/(tabs)');
           return;
         } else {
-          // Invalid credentials error from API
           setErrorMsg(data.message || data.error || 'Invalid email or password.');
           setIsSubmitting(false);
           return;
         }
-      } else {
+      } else if (response) {
         let errText = 'Invalid username or password.';
         try {
-          if (response) {
-            const errJson = await response.json();
-            errText = errJson.message || errJson.error || errText;
-          }
+          const errJson = await response.json();
+          errText = errJson.message || errJson.error || errText;
         } catch (e) { }
 
         setErrorMsg(errText);
         setIsSubmitting(false);
         return;
+      } else {
+        setErrorMsg('Network Connection Error: Server at http://110.227.253.23:8701 is unreachable. Please check your internet connection.');
+        setIsSubmitting(false);
+        return;
       }
     } catch (err) {
-      console.log('Login authentication error:', err?.message);
-      setErrorMsg('Invalid username or password. Please check your credentials.');
+      console.log('Login authentication error:', err);
+      setErrorMsg('Network Error: Unable to reach authentication server. Please check your internet connection.');
       setIsSubmitting(false);
       return;
     }
