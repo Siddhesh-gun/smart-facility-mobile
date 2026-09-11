@@ -1,92 +1,89 @@
-import { Tabs, usePathname, useRouter } from "expo-router";
-import {
-  BarChart3,
-  FileText,
-  Home as HomeIcon,
-  User,
-} from "lucide-react-native";
-import React from "react";
-import { Dimensions, Text, TouchableOpacity, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Tabs } from 'expo-router';
+import { Bell, Home, LayoutGrid, User } from 'lucide-react-native';
+import { Text, View } from 'react-native';
 
-const { width } = Dimensions.get("window");
-
-export default function TabLayout() {
-  const router = useRouter();
-  const pathname = usePathname();
-  const insets = useSafeAreaInsets();
-
-  const navItems = [
-    { label: "Home", icon: <HomeIcon size={24} />, route: "/home" },
-    { label: "Billing", icon: <FileText size={24} />, route: "/billing" },
-    { label: "Usage", icon: <BarChart3 size={24} />, route: "/usage" },
-    { label: "Profile", icon: <User size={24} />, route: "/profile" },
-  ];
-
-  const isActive = (route) => {
-    if (!pathname) return false;
-    return pathname === route || pathname.startsWith(route + "/");
-  };
-
+export default function TabsLayoutMain() {
   return (
-    <View className="flex-1">
-      <Tabs
-        screenOptions={{
-          headerShown: false,
-          tabBarStyle: { display: "none" },
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarStyle: {
+          position: 'absolute',
+          bottom: 24,
+          left: 20,
+          right: 20,
+          elevation: 0,
+          backgroundColor: '#020617', // Very dark background like the image
+          borderTopWidth: 1,
+          borderWidth: 1,
+          borderColor: '#1e293b',
+          height: 80,
+          borderRadius: 40, // Fully rounded floating pill
+          paddingHorizontal: 8,
+          paddingTop: 0,
+          paddingBottom: 0,
+        },
+        tabBarItemStyle: {
+          padding: 0,
+          marginTop: 16, // Increased margin to push the icons down and reduce bottom padding
+          justifyContent: 'center',
+          alignItems: 'center',
+        },
+        safeAreaInsets: { bottom: 0 }, // CRITICAL: Prevents iOS from pushing icons to the top
+        tabBarShowLabel: false, // We'll render labels inside the icon component for the pill effect
+        sceneStyle: {
+          backgroundColor: '#020617',
+        },
+      }}
+    >
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: 'Dashboard',
+          tabBarIcon: ({ color, focused }) => (
+            <View className={`items-center justify-center w-[85px] h-[54px] rounded-full ${focused ? 'bg-[#0a192f] border border-[#1e3a8a]' : ''}`}>
+              <Home size={20} color={focused ? '#38bdf8' : '#94a3b8'} />
+              <Text className={`text-[10px] mt-0.5 font-medium ${focused ? 'text-[#38bdf8]' : 'text-[#94a3b8]'}`}>Dashboard</Text>
+            </View>
+          ),
         }}
-      >
-        <Tabs.Screen name="home" />
-        <Tabs.Screen name="billing" />
-        <Tabs.Screen name="usage" />
-        <Tabs.Screen name="profile" />
-      </Tabs>
-
-      {/* Floating Bottom Nav */}
-      <View
-        className="absolute left-0 right-0 items-center"
-        style={{ zIndex: 100, bottom: insets.bottom + 12 }}
-      >
-        <View
-          className="flex-row items-center justify-around bg-[#b89a5b] rounded-2xl px-5 py-2.5 shadow-lg"
-          style={{
-            width: width * 0.92,
-            shadowColor: "#000",
-            shadowOffset: { width: 0, height: 4 },
-            shadowOpacity: 0.2,
-            shadowRadius: 8,
-            elevation: 8,
-          }}
-        >
-          {navItems.map((item, index) => {
-            const active = isActive(item.route);
-
-            return (
-              <TouchableOpacity
-                key={index}
-                onPress={() => router.replace(item.route)}
-                className="items-center"
-                style={{ flex: 1 }}
-                activeOpacity={0.7}
-              >
-                {/* ICON ONLY ACTIVE */}
-                {React.cloneElement(item.icon, {
-                  color: active ? "#0b4f6c" : "white",
-                  size: active ? 22 : 20,
-                })}
-
-                <Text
-                  className={`text-[10px] mt-1 ${
-                    active ? "text-[#0b4f6c] font-bold" : "text-white/80"
-                  }`}
-                >
-                  {item.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-      </View>
-    </View>
+      />
+      <Tabs.Screen
+        name="solutions"
+        options={{
+          title: 'Solutions',
+          tabBarIcon: ({ color, focused }) => (
+            <View className={`items-center justify-center w-[85px] h-[54px] rounded-full ${focused ? 'bg-[#0a192f] border border-[#1e3a8a]' : ''}`}>
+              <LayoutGrid size={20} color={focused ? '#38bdf8' : '#94a3b8'} />
+              <Text className={`text-[10px] mt-0.5 font-medium ${focused ? 'text-[#38bdf8]' : 'text-[#94a3b8]'}`}>Solutions</Text>
+            </View>
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="alerts"
+        options={{
+          title: 'Alerts',
+          tabBarIcon: ({ color, focused }) => (
+            <View className={`items-center justify-center w-[85px] h-[54px] rounded-full ${focused ? 'bg-[#0a192f] border border-[#1e3a8a]' : ''}`}>
+              <Bell size={20} color={focused ? '#38bdf8' : '#94a3b8'} />
+              <Text className={`text-[10px] mt-0.5 font-medium ${focused ? 'text-[#38bdf8]' : 'text-[#94a3b8]'}`}>Alerts</Text>
+            </View>
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="profile"
+        options={{
+          title: 'Profile',
+          tabBarIcon: ({ color, focused }) => (
+            <View className={`items-center justify-center w-[85px] h-[54px] rounded-full ${focused ? 'bg-[#0a192f] border border-[#1e3a8a]' : ''}`}>
+              <User size={20} color={focused ? '#38bdf8' : '#94a3b8'} />
+              <Text className={`text-[10px] mt-0.5 font-medium ${focused ? 'text-[#38bdf8]' : 'text-[#94a3b8]'}`}>Profile</Text>
+            </View>
+          ),
+        }}
+      />
+    </Tabs>
   );
 }

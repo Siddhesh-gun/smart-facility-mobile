@@ -1,17 +1,18 @@
 {
   "expo": {
-    "name": "mobileApp",
-    "slug": "mobileApp",
+    "name": "RIOS Connect",
+    "slug": "rios-connect",
+    "owner": "siddheshgunwant",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "mobileapp",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": false,
     "ios": {
       "supportsTablet": true
     },
     "android": {
+      "usesCleartextTraffic": true,
       "softwareKeyboardLayoutMode": "pan",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
@@ -25,7 +26,7 @@
         "READ_EXTERNAL_STORAGE",
         "WRITE_EXTERNAL_STORAGE"
       ],
-      "package": "com.def_init_aman.mobileApp"
+      "package": "com.siddhesh.riosconnect"
     },
     "web": {
       "output": "static",
@@ -46,7 +47,11 @@
         }
       ],
       "@react-native-community/datetimepicker",
-      "expo-web-browser"
+      "expo-web-browser",
+      "expo-font",
+      "expo-image",
+      "expo-sharing",
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true,
@@ -55,7 +60,7 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "0c4648b2-b6e9-4fb1-b511-2a57ac73baf8"
+        "projectId": "5d56ee63-1102-41c3-acde-1a34278e0176"
       }
     }
   }

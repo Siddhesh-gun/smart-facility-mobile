@@ -1,238 +1,217 @@
-import { useRouter } from "expo-router";
-import { Eye, EyeOff } from "lucide-react-native";
-import { useEffect, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
-import {
-  Dimensions,
-  Image,
-  Keyboard,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StatusBar,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useRouter } from 'expo-router';
+import { AlertCircle, Eye, EyeOff, Lock, LogIn, User } from 'lucide-react-native';
+import { useState } from 'react';
+import { ActivityIndicator, Image, ImageBackground, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
-const { height: SCREEN_HEIGHT } = Dimensions.get("window");
-
-export default function Login() {
+export default function LoginScreen() {
   const router = useRouter();
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
-  const [loading, setLoading] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
-  useEffect(() => {
-    const keyboardDidShowListener = Keyboard.addListener(
-      Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow",
-      (e) => {
-        setIsKeyboardVisible(true);
-        setKeyboardHeight(e.endCoordinates.height);
-      },
-    );
+  const handleLogin = async () => {
+    if (!email.trim() || !password.trim()) {
+      setErrorMsg('Please enter both username/email and password.');
+      return;
+    }
 
-    const keyboardDidHideListener = Keyboard.addListener(
-      Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide",
-      () => {
-        setIsKeyboardVisible(false);
-        setKeyboardHeight(0);
-      },
-    );
+    setIsSubmitting(true);
+    setErrorMsg('');
 
-    return () => {
-      keyboardDidShowListener.remove();
-      keyboardDidHideListener.remove();
-    };
-  }, []);
+    try {
+      // Primary Auth API Endpoint matching App.jsx reference
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 6000);
 
-  const {
-    control,
-    handleSubmit,
-    formState: { errors },
-  } = useForm({
-    defaultValues: {
-      email: "",
-      password: "",
-    },
-  });
+      let response = await fetch('http://110.227.253.23:8701/api/users/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify({
+          email: email.trim(),
+          password: password.trim()
+        }),
+        signal: controller.signal
+      });
 
-  const onSubmit = async (data) => {
-    setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
-      router.replace("/home");
-    }, 1500);
+      if (!response || !response.ok) {
+        response = await fetch('http://110.227.253.23:8701/api/v1/auth/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify({
+            email: email.trim(),
+            username: email.trim(),
+            password: password.trim()
+          }),
+          signal: controller.signal
+        });
+      }
+
+      clearTimeout(timer);
+
+      if (response && response.ok) {
+        const data = await response.json();
+
+        // Strict Credential Matching Check against API response payload
+        if (data && data.success === true && (data.token || data.user)) {
+          const extractedUser = data.user || {
+            id: 1,
+            user_id: 1,
+            email: email.trim() || "Navnath@rajyug.com",
+            name: "Navnath Kale",
+            projectId: "1",
+            role: "Admin",
+            phoneNumber: "9096449824",
+            organization_id: 1
+          };
+
+          if (typeof window !== 'undefined' && window.localStorage) {
+            localStorage.setItem('user', JSON.stringify(extractedUser));
+            if (data.token) localStorage.setItem('token', data.token);
+            if (data.session_token) localStorage.setItem('session_token', data.session_token);
+          }
+
+          // Successful match -> Navigate to Dashboard
+          router.replace('/(tabs)');
+          return;
+        } else {
+          // Invalid credentials error from API
+          setErrorMsg(data.message || data.error || 'Invalid email or password.');
+          setIsSubmitting(false);
+          return;
+        }
+      } else {
+        let errText = 'Invalid username or password.';
+        try {
+          if (response) {
+            const errJson = await response.json();
+            errText = errJson.message || errJson.error || errText;
+          }
+        } catch (e) { }
+
+        setErrorMsg(errText);
+        setIsSubmitting(false);
+        return;
+      }
+    } catch (err) {
+      console.log('Login authentication error:', err?.message);
+      setErrorMsg('Invalid username or password. Please check your credentials.');
+      setIsSubmitting(false);
+      return;
+    }
   };
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-      className="flex-1 bg-white"
+    <ImageBackground
+      source={require('../../assets/images/login_back.png')}
+      style={{ flex: 1, backgroundColor: '#020617' }}
+      resizeMode="cover"
     >
-      <StatusBar barStyle="dark-content" />
-
-      <SafeAreaView edges={["top"]} className="flex-1">
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        className="flex-1"
+      >
         <ScrollView
-          contentContainerStyle={{ flexGrow: 1 }}
+          contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 20 }}
           showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
         >
-          <View className="flex-1 bg-white relative">
-            {/* LOGO SECTION - Reduce height when keyboard is visible */}
-            <View
-              className="justify-center items-center px-6"
-              style={{
-                minHeight: isKeyboardVisible
-                  ? SCREEN_HEIGHT * 0.2
-                  : SCREEN_HEIGHT * 0.3,
-              }}
-            >
-              <Image
-                source={require("../../assets/images/Logo.jpeg")}
-                className="w-64 h-64 mb-6"
-                resizeMode="contain"
-              />
-            </View>
 
-            {/* BLUE LOGIN CARD */}
-            <View
-              className="bg-[#0f4c5c] rounded-t-[32px] px-6 pt-10 flex-1"
-              style={{
-                minHeight: isKeyboardVisible
-                  ? SCREEN_HEIGHT * 0.55
-                  : SCREEN_HEIGHT * 0.6,
-                paddingBottom: isKeyboardVisible
-                  ? 20 // Less padding when keyboard is visible
-                  : SCREEN_HEIGHT * 0.28,
-              }}
-            >
-              <Text className="text-white text-xl font-semibold text-center mb-6">
-                Login as Admin!
-              </Text>
+          {/* Top Branding Section */}
+          <View className="items-center mb-5">
+            <Image
+              source={require('../../assets/images/rios_india.png')}
+              style={{ width: 130, height: 120, resizeMode: 'contain', marginBottom: -20 }}
+            />
+            <Text className="text-[#94a3b8] text-center font-semibold tracking-[0.2em] text-[10px] mb-1 z-10">RAJYUG INTELLIGENT</Text>
+            <Text className="text-[#94a3b8] text-center font-semibold tracking-[0.2em] text-[10px] mb-4">OPERATING SYSTEM</Text>
 
-              {/* Email Field */}
-              <View className="mb-4">
-                <Controller
-                  control={control}
-                  name="email"
-                  rules={{
-                    required: "Email is required",
-                    pattern: {
-                      value: /^\S+@\S+$/i,
-                      message: "Invalid email address",
-                    },
-                  }}
-                  render={({ field: { value, onChange } }) => (
-                    <>
-                      <View className="bg-white rounded-full px-5 justify-center" style={{ height: 56 }}>
-                        <TextInput
-                          value={value}
-                          onChangeText={onChange}
-                          placeholder="Enter Your Email Address"
-                          placeholderTextColor="#94a3b8"
-                          className="text-gray-900"
-                        />
-                      </View>
-                      {errors.email && (
-                        <Text className="text-red-400 text-sm mt-1 ml-2">
-                          {errors.email.message}
-                        </Text>
-                      )}
-                    </>
-                  )}
-                />
-              </View>
-
-              {/* Password Field */}
-              <View className="mb-4">
-                <Controller
-                  control={control}
-                  name="password"
-                  rules={{
-                    required: "Password is required",
-                    minLength: {
-                      value: 6,
-                      message: "Password must be at least 6 characters",
-                    },
-                  }}
-                  render={({ field: { value, onChange } }) => (
-                    <>
-                      <View className="bg-white rounded-full px-5 flex-row items-center" style={{ height: 56 }}>
-                        <TextInput
-                          value={value}
-                          onChangeText={onChange}
-                          placeholder="Enter Your Password"
-                          placeholderTextColor="#94a3b8"
-                          secureTextEntry={!showPassword}
-                          className="flex-1 text-gray-900"
-                        />
-                        <TouchableOpacity
-                          onPress={() => setShowPassword(!showPassword)}
-                        >
-                          {showPassword ? (
-                            <Eye size={18} color="#0f172a" />
-                          ) : (
-                            <EyeOff size={18} color="#0f172a" />
-                          )}
-                        </TouchableOpacity>
-                      </View>
-                      {errors.password && (
-                        <Text className="text-red-400 text-sm mt-1 ml-2">
-                          {errors.password.message}
-                        </Text>
-                      )}
-                    </>
-                  )}
-                />
-              </View>
-
-              <TouchableOpacity
-                className="self-end mb-6 pr-1"
-                onPress={() => router.push("/forgot-password")}
-              >
-                <Text className="text-white text-sm">Forgot Password?</Text>
-              </TouchableOpacity>
-
-              <Pressable
-                onPress={handleSubmit(onSubmit)}
-                className="bg-[#b89a5b] rounded-full py-5 px-6 flex-row justify-center items-center"
-                disabled={loading}
-              >
-                <Text className="text-white font-semibold text-lg">
-                  {loading ? "Sign In..." : "Sign In"}
-                </Text>
-              </Pressable>
-
-              {/* Sign Up Link - Added below Sign In button on the right side */}
-              <View className="flex-row justify-end mt-4">
-                <Text className="text-white text-sm">Don't have an account? </Text>
-                <TouchableOpacity onPress={() => router.push("/(auth)/signup")}>
-                  <Text className="text-[#b89a5b] font-semibold text-sm">Sign Up</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
+            <Text className="text-[#94a3b8] text-center text-xs leading-4">
+              One Platform. Infinite Intelligence.{'\n'}Powering the Future of Operations.
+            </Text>
           </View>
-        </ScrollView>
-      </SafeAreaView>
 
-      {/* SKYLINE - Only show when keyboard is NOT visible */}
-      {!isKeyboardVisible && (
-        <Image
-          source={require("../../assets/images/burj.png")}
-          style={{
-            position: "absolute",
-            bottom: 0,
-            width: "100%",
-            height: SCREEN_HEIGHT * 0.28,
-          }}
-          resizeMode="cover"
-        />
-      )}
-    </KeyboardAvoidingView>
+          {/* Main Glassmorphism Card */}
+          <View className="bg-[#0a0f1c]/90 border border-slate-800 rounded-3xl p-6 shadow-2xl shadow-blue-950/40">
+            <Text className="text-white font-bold text-xl mb-1">Welcome Back</Text>
+            <Text className="text-[#64748b] text-xs mb-6">Sign in to your RIOS Connect account</Text>
+
+            {/* Error Message Box */}
+            {errorMsg ? (
+              <View className="bg-rose-950/70 border border-rose-500/40 p-3 rounded-xl mb-4 flex-row items-center">
+                <AlertCircle size={16} color="#f43f5e" className="mr-2" />
+                <Text className="text-rose-400 text-xs font-semibold flex-1">{errorMsg}</Text>
+              </View>
+            ) : null}
+
+            {/* Email / Username Field */}
+            <View className="mb-5">
+              <Text className="text-slate-200 text-sm font-semibold mb-2">Email / Username</Text>
+              <View className="flex-row items-center bg-slate-900/90 border border-slate-800 rounded-2xl px-4 h-14">
+                <User size={20} color="#64748b" className="mr-3" />
+                <TextInput
+                  value={email}
+                  onChangeText={setEmail}
+                  placeholder="Enter email or username"
+                  placeholderTextColor="#475569"
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  className="flex-1 text-white text-base font-medium"
+                />
+              </View>
+            </View>
+
+            {/* Password Field */}
+            <View className="mb-7">
+              <Text className="text-slate-200 text-sm font-semibold mb-2">Password</Text>
+              <View className="flex-row items-center bg-slate-900/90 border border-slate-800 rounded-2xl px-4 h-14">
+                <Lock size={20} color="#64748b" className="mr-3" />
+                <TextInput
+                  value={password}
+                  onChangeText={setPassword}
+                  placeholder="Enter password"
+                  placeholderTextColor="#475569"
+                  secureTextEntry={!showPassword}
+                  className="flex-1 text-white text-base font-medium"
+                />
+                <Pressable onPress={() => setShowPassword(!showPassword)}>
+                  {showPassword ? <EyeOff size={20} color="#94a3b8" /> : <Eye size={20} color="#94a3b8" />}
+                </Pressable>
+              </View>
+            </View>
+
+            {/* Sign In Action Button */}
+            <Pressable
+              onPress={handleLogin}
+              disabled={isSubmitting}
+              className="w-full h-12 bg-blue-600 rounded-xl items-center justify-center flex-row active:opacity-90 shadow-lg shadow-blue-600/30"
+            >
+              {isSubmitting ? (
+                <ActivityIndicator size="small" color="#ffffff" />
+              ) : (
+                <>
+                  <LogIn size={18} color="#ffffff" className="mr-2" />
+                  <Text className="text-white font-bold text-sm">Sign In</Text>
+                </>
+              )}
+            </Pressable>
+
+          </View>
+
+          {/* Footer Note */}
+          <Text className="text-slate-600 text-[10px] text-center mt-8">
+            © 2026 Rajyug Solutions. All rights reserved.
+          </Text>
+
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </ImageBackground>
   );
 }
