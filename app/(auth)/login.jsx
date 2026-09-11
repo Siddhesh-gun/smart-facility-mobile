@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { AlertCircle, Eye, EyeOff, Lock, LogIn, User } from 'lucide-react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { ActivityIndicator, Image, ImageBackground, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
@@ -22,13 +22,25 @@ export default function LoginScreen() {
     setErrorMsg('');
 
     try {
+      // Primary Auth API Endpoint matching App.jsx reference
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 8000);
+      const timer = setTimeout(() => controller.abort(), 6000);
 
-      let response = null;
+      let response = await fetch('http://110.227.253.23:8701/api/users/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify({
+          email: email.trim(),
+          password: password.trim()
+        }),
+        signal: controller.signal
+      });
 
-      try {
-        response = await fetch('http://110.227.253.23:8701/api/users/login', {
+      if (!response || !response.ok) {
+        response = await fetch('http://110.227.253.23:8701/api/v1/auth/login', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -36,90 +48,62 @@ export default function LoginScreen() {
           },
           body: JSON.stringify({
             email: email.trim(),
+            username: email.trim(),
             password: password.trim()
           }),
           signal: controller.signal
         });
-      } catch (e) {
-        console.log('First login fetch attempt error:', e);
-      }
-
-      if (!response || !response.ok) {
-        try {
-          response = await fetch('http://110.227.253.23:8701/api/v1/auth/login', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json'
-            },
-            body: JSON.stringify({
-              email: email.trim(),
-              username: email.trim(),
-              password: password.trim()
-            }),
-            signal: controller.signal
-          });
-        } catch (e) {
-          console.log('Second login fetch attempt error:', e);
-        }
       }
 
       clearTimeout(timer);
 
       if (response && response.ok) {
-        let data = {};
-        try {
-          data = await response.json();
-        } catch (e) {
-          data = {};
-        }
+        const data = await response.json();
 
-        if (data && (data.success !== false)) {
-          const extractedUser = data.user || data.data || {
+        // Strict Credential Matching Check against API response payload
+        if (data && data.success === true && (data.token || data.user)) {
+          const extractedUser = data.user || {
             id: 1,
             user_id: 1,
-            email: email.trim(),
-            name: email.trim().split('@')[0] || "User",
+            email: email.trim() || "Navnath@rajyug.com",
+            name: "Navnath Kale",
+            projectId: "1",
             role: "Admin",
             phoneNumber: "9096449824",
             organization_id: 1
           };
 
-          try {
-            if (typeof localStorage !== 'undefined' && localStorage) {
-              localStorage.setItem('user', JSON.stringify(extractedUser));
-              if (data.token) localStorage.setItem('token', data.token);
-              if (data.session_token) localStorage.setItem('session_token', data.session_token);
-            }
-          } catch (e) {
-            console.log('Storage save warning:', e);
+          if (typeof window !== 'undefined' && window.localStorage) {
+            localStorage.setItem('user', JSON.stringify(extractedUser));
+            if (data.token) localStorage.setItem('token', data.token);
+            if (data.session_token) localStorage.setItem('session_token', data.session_token);
           }
 
+          // Successful match -> Navigate to Dashboard
           router.replace('/(tabs)');
           return;
         } else {
+          // Invalid credentials error from API
           setErrorMsg(data.message || data.error || 'Invalid email or password.');
           setIsSubmitting(false);
           return;
         }
-      } else if (response) {
+      } else {
         let errText = 'Invalid username or password.';
         try {
-          const errJson = await response.json();
-          errText = errJson.message || errJson.error || errText;
+          if (response) {
+            const errJson = await response.json();
+            errText = errJson.message || errJson.error || errText;
+          }
         } catch (e) { }
 
         setErrorMsg(errText);
         setIsSubmitting(false);
         return;
-      } else {
-        setErrorMsg('Network Connection Error: Server at http://110.227.253.23:8701 is unreachable. Please check your internet connection.');
-        setIsSubmitting(false);
-        return;
       }
     } catch (err) {
-      console.log('Login authentication error:', err);
-      setErrorMsg('Network Error: Unable to reach authentication server. Please check your internet connection.');
+      console.log('Login authentication error:', err?.message);
+      setErrorMsg('Invalid username or password. Please check your credentials.');
       setIsSubmitting(false);
       return;
     }
@@ -162,7 +146,7 @@ export default function LoginScreen() {
             {/* Error Message Box */}
             {errorMsg ? (
               <View className="bg-rose-950/70 border border-rose-500/40 p-3 rounded-xl mb-4 flex-row items-center">
-                <AlertCircle size={16} color="#f43f5e" className="mr-2" />
+                <Ionicons name="alert-circle-outline" size={16} color="#f43f5e" style={{ marginRight: 8 }} />
                 <Text className="text-rose-400 text-xs font-semibold flex-1">{errorMsg}</Text>
               </View>
             ) : null}
@@ -171,7 +155,7 @@ export default function LoginScreen() {
             <View className="mb-5">
               <Text className="text-slate-200 text-sm font-semibold mb-2">Email / Username</Text>
               <View className="flex-row items-center bg-slate-900/90 border border-slate-800 rounded-2xl px-4 h-14">
-                <User size={20} color="#64748b" className="mr-3" />
+                <Ionicons name="person-outline" size={20} color="#64748b" style={{ marginRight: 12 }} />
                 <TextInput
                   value={email}
                   onChangeText={setEmail}
@@ -188,7 +172,7 @@ export default function LoginScreen() {
             <View className="mb-7">
               <Text className="text-slate-200 text-sm font-semibold mb-2">Password</Text>
               <View className="flex-row items-center bg-slate-900/90 border border-slate-800 rounded-2xl px-4 h-14">
-                <Lock size={20} color="#64748b" className="mr-3" />
+                <Ionicons name="lock-closed-outline" size={20} color="#64748b" style={{ marginRight: 12 }} />
                 <TextInput
                   value={password}
                   onChangeText={setPassword}
@@ -198,7 +182,11 @@ export default function LoginScreen() {
                   className="flex-1 text-white text-base font-medium"
                 />
                 <Pressable onPress={() => setShowPassword(!showPassword)}>
-                  {showPassword ? <EyeOff size={20} color="#94a3b8" /> : <Eye size={20} color="#94a3b8" />}
+                  {showPassword ? (
+                    <Ionicons name="eye-off-outline" size={20} color="#94a3b8" />
+                  ) : (
+                    <Ionicons name="eye-outline" size={20} color="#94a3b8" />
+                  )}
                 </Pressable>
               </View>
             </View>
@@ -213,7 +201,7 @@ export default function LoginScreen() {
                 <ActivityIndicator size="small" color="#ffffff" />
               ) : (
                 <>
-                  <LogIn size={18} color="#ffffff" className="mr-2" />
+                  <Ionicons name="log-in-outline" size={18} color="#ffffff" style={{ marginRight: 8 }} />
                   <Text className="text-white font-bold text-sm">Sign In</Text>
                 </>
               )}

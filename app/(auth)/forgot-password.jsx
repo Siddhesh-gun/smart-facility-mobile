@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, KeyboardAvoidingView, Platform, Pressable, ScrollView, Image, ImageBackground, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
-import { User, KeyRound, ArrowLeft, Send, ShieldCheck, Mail, Lock, Eye, EyeOff, CheckCircle2 } from 'lucide-react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 
 export default function ForgotPasswordScreen() {
@@ -128,10 +128,10 @@ export default function ForgotPasswordScreen() {
               {/* 3D Icon Graphic */}
               <View className="w-14 h-14 justify-center items-center opacity-90 mt-1">
                 <View className="w-14 h-14 rounded-2xl bg-blue-500/20 border border-blue-500/40 justify-center items-center">
-                  {step === 1 && <Mail size={26} color="#60a5fa" strokeWidth={1.75} />}
-                  {step === 2 && <ShieldCheck size={26} color="#60a5fa" strokeWidth={1.75} />}
-                  {step === 3 && <KeyRound size={26} color="#60a5fa" strokeWidth={1.75} />}
-                  {step === 4 && <CheckCircle2 size={26} color="#10b981" strokeWidth={1.75} />}
+                  {step === 1 && <Ionicons name="mail-outline" size={26} color="#60a5fa" />}
+                  {step === 2 && <Ionicons name="shield-checkmark-outline" size={26} color="#60a5fa" />}
+                  {step === 3 && <Ionicons name="key-outline" size={26} color="#60a5fa" />}
+                  {step === 4 && <Ionicons name="checkmark-circle-outline" size={26} color="#10b981" />}
                 </View>
                 <View className="absolute w-8 h-8 bg-blue-500/30 rounded-full blur-xl" />
               </View>
@@ -148,7 +148,7 @@ export default function ForgotPasswordScreen() {
             {step === 1 && (
               <>
                 <View className="flex-row items-center bg-[#080f1e]/80 border border-[#1e293b] rounded-2xl px-5 h-[72px] mb-6">
-                  <Mail size={22} color="#3b82f6" />
+                  <Ionicons name="mail-outline" size={22} color="#3b82f6" />
                   <View className="flex-1 ml-4 justify-center">
                     <Text className="text-[#64748b] text-[11px] font-semibold uppercase tracking-wider mb-0.5">Email / Phone Number</Text>
                     <TextInput 
@@ -179,7 +179,7 @@ export default function ForgotPasswordScreen() {
                       <ActivityIndicator color="#ffffff" />
                     ) : (
                       <>
-                        <Send size={18} color="#ffffff" style={{ marginRight: 10 }} />
+                        <Ionicons name="send-outline" size={18} color="#ffffff" style={{ marginRight: 10 }} />
                         <Text className="text-white font-medium text-lg">Send OTP Code</Text>
                       </>
                     )}
@@ -224,7 +224,7 @@ export default function ForgotPasswordScreen() {
                       <ActivityIndicator color="#ffffff" />
                     ) : (
                       <>
-                        <ShieldCheck size={18} color="#ffffff" style={{ marginRight: 10 }} />
+                        <Ionicons name="shield-checkmark-outline" size={18} color="#ffffff" style={{ marginRight: 10 }} />
                         <Text className="text-white font-medium text-lg">Verify OTP</Text>
                       </>
                     )}
@@ -244,7 +244,7 @@ export default function ForgotPasswordScreen() {
             {step === 3 && (
               <>
                 <View className="flex-row items-center bg-[#080f1e]/80 border border-[#1e293b] rounded-2xl px-5 h-[72px] mb-4">
-                  <Lock size={22} color="#3b82f6" />
+                  <Ionicons name="lock-closed-outline" size={22} color="#3b82f6" />
                   <View className="flex-1 ml-4 justify-center">
                     <Text className="text-[#64748b] text-[11px] font-semibold uppercase tracking-wider mb-0.5">New Password</Text>
                     <TextInput 
@@ -258,12 +258,12 @@ export default function ForgotPasswordScreen() {
                     />
                   </View>
                   <Pressable className="p-2 opacity-50" onPress={() => setShowPassword(!showPassword)}>
-                    {showPassword ? <EyeOff size={20} color="#94a3b8" /> : <Eye size={20} color="#94a3b8" />}
+                    {showPassword ? <Ionicons name="eye-off-outline" size={20} color="#94a3b8" /> : <Ionicons name="eye-outline" size={20} color="#94a3b8" />}
                   </Pressable>
                 </View>
 
                 <View className="flex-row items-center bg-[#080f1e]/80 border border-[#1e293b] rounded-2xl px-5 h-[72px] mb-6">
-                  <Lock size={22} color="#3b82f6" />
+                  <Ionicons name="lock-closed-outline" size={22} color="#3b82f6" />
                   <View className="flex-1 ml-4 justify-center">
                     <Text className="text-[#64748b] text-[11px] font-semibold uppercase tracking-wider mb-0.5">Confirm New Password</Text>
                     <TextInput 
@@ -293,7 +293,7 @@ export default function ForgotPasswordScreen() {
                       <ActivityIndicator color="#ffffff" />
                     ) : (
                       <>
-                        <KeyRound size={18} color="#ffffff" style={{ marginRight: 10 }} />
+                        <Ionicons name="key-outline" size={18} color="#ffffff" style={{ marginRight: 10 }} />
                         <Text className="text-white font-medium text-lg">Reset Password</Text>
                       </>
                     )}
@@ -306,7 +306,7 @@ export default function ForgotPasswordScreen() {
             {step === 4 && (
               <View className="bg-emerald-950/40 border border-emerald-500/40 rounded-2xl p-5 mb-6 items-center">
                 <View className="w-14 h-14 rounded-full bg-emerald-500/20 border border-emerald-500/40 items-center justify-center mb-3">
-                  <CheckCircle2 size={32} color="#10b981" />
+                  <Ionicons name="checkmark-circle-outline" size={32} color="#10b981" />
                 </View>
                 <Text className="text-white font-bold text-lg text-center mb-1">Password Changed!</Text>
                 <Text className="text-slate-300 text-xs text-center leading-5 mb-5">
@@ -334,7 +334,7 @@ export default function ForgotPasswordScreen() {
               onPress={() => router.replace('/(auth)/login')} 
               className="flex-row items-center justify-center py-2 mt-2"
             >
-              <ArrowLeft size={16} color="#60a5fa" style={{ marginRight: 8 }} />
+              <Ionicons name="arrow-back-outline" size={16} color="#60a5fa" style={{ marginRight: 8 }} />
               <Text className="text-[#3b82f6] text-sm font-semibold">Back to Login</Text>
             </Pressable>
 

@@ -4,7 +4,7 @@ import {
   Pressable, ScrollView, ActivityIndicator
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ChevronLeft, Lock, KeyRound, Eye, EyeOff, CheckCircle2 } from 'lucide-react-native';
+import { Ionicons } from '@expo/vector-icons';
 
 export default function ChangePasswordScreen() {
   const router = useRouter();
@@ -64,7 +64,7 @@ export default function ChangePasswordScreen() {
             className="w-10 h-10 rounded-xl bg-slate-100 items-center justify-center mr-3 border border-slate-200"
             hitSlop={8}
           >
-            <ChevronLeft size={20} color="#0f172a" />
+            <Ionicons name="chevron-back-outline" size={20} color="#0f172a" />
           </Pressable>
           <Text className="text-slate-900 font-bold text-lg tracking-tight">Change Password</Text>
         </View>
@@ -76,7 +76,7 @@ export default function ChangePasswordScreen() {
           {success ? (
             <View className="items-center justify-center py-12 px-4 bg-white rounded-3xl border border-emerald-500/30 shadow-sm">
               <View className="w-16 h-16 rounded-full bg-emerald-100 items-center justify-center mb-4">
-                <CheckCircle2 size={36} color="#10b981" />
+                <Ionicons name="checkmark-circle-outline" size={36} color="#10b981" />
               </View>
               <Text className="text-slate-900 font-bold text-xl mb-2 text-center">Password Changed!</Text>
               <Text className="text-slate-500 text-xs text-center mb-6 leading-5">
@@ -108,7 +108,7 @@ export default function ChangePasswordScreen() {
               <View className="mb-4">
                 <Text className="text-slate-700 text-xs font-semibold mb-1.5">Old Password</Text>
                 <View className="flex-row items-center bg-slate-50 border border-slate-200 rounded-xl px-3.5 h-12">
-                  <Lock size={16} color="#64748b" className="mr-2.5" />
+                  <Ionicons name="lock-closed-outline" size={16} color="#64748b" style={{ marginRight: 10 }} />
                   <TextInput
                     value={oldPassword}
                     onChangeText={setOldPassword}
@@ -118,7 +118,7 @@ export default function ChangePasswordScreen() {
                     className="flex-1 text-slate-900 text-sm"
                   />
                   <Pressable onPress={() => setShowOldPassword(!showOldPassword)}>
-                    {showOldPassword ? <EyeOff size={16} color="#64748b" /> : <Eye size={16} color="#64748b" />}
+                    {showOldPassword ? <Ionicons name="eye-off-outline" size={16} color="#64748b" /> : <Ionicons name="eye-outline" size={16} color="#64748b" />}
                   </Pressable>
                 </View>
               </View>
@@ -127,7 +127,7 @@ export default function ChangePasswordScreen() {
               <View className="mb-4">
                 <Text className="text-slate-700 text-xs font-semibold mb-1.5">New Password</Text>
                 <View className="flex-row items-center bg-slate-50 border border-slate-200 rounded-xl px-3.5 h-12">
-                  <KeyRound size={16} color="#64748b" className="mr-2.5" />
+                  <Ionicons name="key-outline" size={16} color="#64748b" style={{ marginRight: 10 }} />
                   <TextInput
                     value={newPassword}
                     onChangeText={setNewPassword}
@@ -137,7 +137,7 @@ export default function ChangePasswordScreen() {
                     className="flex-1 text-slate-900 text-sm"
                   />
                   <Pressable onPress={() => setShowNewPassword(!showNewPassword)}>
-                    {showNewPassword ? <EyeOff size={16} color="#64748b" /> : <Eye size={16} color="#64748b" />}
+                    {showNewPassword ? <Ionicons name="eye-off-outline" size={16} color="#64748b" /> : <Ionicons name="eye-outline" size={16} color="#64748b" />}
                   </Pressable>
                 </View>
               </View>
@@ -146,7 +146,7 @@ export default function ChangePasswordScreen() {
               <View className="mb-6">
                 <Text className="text-slate-700 text-xs font-semibold mb-1.5">Confirm New Password</Text>
                 <View className="flex-row items-center bg-slate-50 border border-slate-200 rounded-xl px-3.5 h-12">
-                  <KeyRound size={16} color="#64748b" className="mr-2.5" />
+                  <Ionicons name="key-outline" size={16} color="#64748b" style={{ marginRight: 10 }} />
                   <TextInput
                     value={confirmPassword}
                     onChangeText={setConfirmPassword}
@@ -156,7 +156,7 @@ export default function ChangePasswordScreen() {
                     className="flex-1 text-slate-900 text-sm"
                   />
                   <Pressable onPress={() => setShowConfirmPassword(!showConfirmPassword)}>
-                    {showConfirmPassword ? <EyeOff size={16} color="#64748b" /> : <Eye size={16} color="#64748b" />}
+                    {showConfirmPassword ? <Ionicons name="eye-off-outline" size={16} color="#64748b" /> : <Ionicons name="eye-outline" size={16} color="#64748b" />}
                   </Pressable>
                 </View>
               </View>
