@@ -1,19 +1,17 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import {
-  ArrowRightSquare, Briefcase,
+  ArrowRightSquare,
   ChevronLeft,
-  Clock,
-  Layers,
-  ShieldCheck,
   TrendingUp,
   UserCheck,
   Users,
   UserX
 } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { CircularProgress } from '../../components/CircularProgress';
+import { API_URLS } from '../../utils/config';
 
 export default function AttendanceScreen() {
   const router = useRouter();
@@ -26,110 +24,207 @@ export default function AttendanceScreen() {
     departments: 0,
     designations: 0,
     recentCheckins: [],
+    presentWorkers: [],
     weeklyTrend: []
   });
 
-  useEffect(() => {
-    const fetchAttendanceData = async () => {
-      try {
-        const todayDate = new Date().toISOString().split('T')[0];
+  const [refreshing, setRefreshing] = useState(false);
 
-        // Exact 1-to-1 Web endpoints used in Rajyug Attendance Dashboard
-        const [dashRes, dailyRes] = await Promise.all([
-          fetch(`http://110.227.253.23:8602/api/v1/dashboard?date=${todayDate}`),
-          fetch(`http://110.227.253.23:8602/api/v1/labour/daily?from=${todayDate}`)
-        ]);
+  const fetchAttendanceData = useCallback(async () => {
+    try {
+      const todayDate = new Date().toISOString().split('T')[0];
 
-        let totalRegistered = 0;
-        let present = 0;
-        let absent = 0;
-        let departments = 0;
-        let designations = 0;
-        let recentCheckins = [];
-        let weeklyTrend = [];
+      const fetchWithFallback = async (path) => {
+        const attendanceBase = API_URLS?.ATTENDANCE || 'http://110.227.253.23:8602';
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 3500);
+          const res = await fetch(`${attendanceBase}${path}`, { signal: controller.signal });
+          clearTimeout(timer);
+          if (res && res.ok) return res;
+        } catch (e) { }
 
-        // 1. Process Main Attendance Dashboard
-        if (dashRes.ok) {
-          const dashJson = await dashRes.json();
-          if (dashJson.success && dashJson.data) {
-            const data = dashJson.data;
-            const todaySummary = data.todaySummary || {};
+        // Fallbacks
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 2000);
+          const res = await fetch(`http://10.0.2.2:8602${path}`, { signal: controller.signal });
+          clearTimeout(timer);
+          if (res && res.ok) return res;
+        } catch (e) { }
 
-            totalRegistered = data.totalRegisteredWorkers || todaySummary.totalWorkers || data.totalRegistered || 0;
-            present = todaySummary.present ?? data.present ?? 0;
-            absent = todaySummary.absent ?? data.absent ?? 0;
-            departments = data.departments ? data.departments.length : (data.departmentsCount || 0);
-            designations = data.designations ? data.designations.length : (data.designationsCount || 0);
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 2000);
+          const res = await fetch(`http://localhost:8602${path}`, { signal: controller.signal });
+          clearTimeout(timer);
+          if (res && res.ok) return res;
+        } catch (e) { }
 
-            // Extract last 7 days weekly trend directly from API
-            if (data.monthlyAttendance && Array.isArray(data.monthlyAttendance)) {
-              const last7 = data.monthlyAttendance.slice(-7);
-              const maxVal = Math.max(...last7.map(d => (d.present || 0) + (d.absent || 0)), 1);
+        return null;
+      };
 
-              weeklyTrend = last7.map(d => {
-                const dateObj = d.date ? new Date(d.date) : new Date();
-                const dayName = dateObj.toLocaleDateString('en-US', { weekday: 'short' });
-                const total = (d.present || 0) + (d.absent || 0);
-                const ratio = total > 0 ? (d.present || 0) / total : 0;
-                return { day: dayName, ratio, present: d.present || 0 };
-              });
-            }
+      const [dashRes, dailyRes, laboursRes] = await Promise.all([
+        fetchWithFallback(`/api/v1/dashboard?date=${todayDate}`),
+        fetchWithFallback(`/api/v1/labour/daily?from=${todayDate}`),
+        fetchWithFallback('/api/v1/labour/getLabours')
+      ]);
+
+      let totalRegistered = 0;
+      let present = 0;
+      let absent = 0;
+      let departments = 0;
+      let designations = 0;
+      let recentCheckins = [];
+      let presentWorkers = [];
+      let weeklyTrend = [];
+
+      // Build photo map from getLabours
+      const photoMap = {};
+      if (laboursRes && laboursRes.ok) {
+        try {
+          const laboursJson = await laboursRes.json();
+          if (laboursJson.success && Array.isArray(laboursJson.data)) {
+            laboursJson.data.forEach((l) => {
+              const code = (l.labour_code || l.empId || '').trim();
+              if (code && l.profile_photo) {
+                const norm = l.profile_photo.replace(/\\/g, '/');
+                photoMap[code] = norm.startsWith('http') ? norm : `http://110.227.253.23:8710/${norm.startsWith('/') ? norm.slice(1) : norm}`;
+              }
+            });
+          }
+        } catch (_) {}
+      }
+
+      // 1. Process Main Attendance Dashboard
+      if (dashRes && dashRes.ok) {
+        const dashJson = await dashRes.json();
+        if (dashJson.success && dashJson.data) {
+          const data = dashJson.data;
+          const todaySummary = data.todaySummary || {};
+
+          totalRegistered = data.totalRegisteredWorkers || todaySummary.totalWorkers || data.totalRegistered || 0;
+          present = todaySummary.present ?? data.present ?? 0;
+          absent = todaySummary.absent ?? data.absent ?? 0;
+          departments = data.departments ? data.departments.length : (data.departmentsCount || 0);
+          designations = data.designations ? data.designations.length : (data.designationsCount || 0);
+
+          // Extract last 7 days weekly trend directly from API
+          if (data.monthlyAttendance && Array.isArray(data.monthlyAttendance)) {
+            const last7 = data.monthlyAttendance.slice(-7);
+            const maxVal = Math.max(...last7.map(d => (d.present || 0) + (d.absent || 0)), 1);
+
+            weeklyTrend = last7.map(d => {
+              const dateObj = d.date ? new Date(d.date) : new Date();
+              const dayName = dateObj.toLocaleDateString('en-US', { weekday: 'short' });
+              const total = (d.present || 0) + (d.absent || 0);
+              const ratio = total > 0 ? (d.present || 0) / total : 0;
+              return { day: dayName, ratio, present: d.present || 0 };
+            });
           }
         }
+      }
 
-        // 2. Process Daily Labour List
-        if (dailyRes.ok) {
-          const dailyJson = await dailyRes.json();
-          if (dailyJson.success && Array.isArray(dailyJson.data)) {
-            recentCheckins = dailyJson.data.slice(0, 5);
-          }
+      // 2. Process Daily Labour List and Present Employees with Photos
+      if (dailyRes && dailyRes.ok) {
+        const dailyJson = await dailyRes.json();
+        if (dailyJson.success && Array.isArray(dailyJson.data)) {
+          recentCheckins = dailyJson.data.slice(0, 5);
+          presentWorkers = dailyJson.data
+            .filter((item) => item.status === 'present')
+            .map((item) => {
+              const code = (item.labour_code || item.labourId || '').trim();
+              return {
+                id: item.labour_id || code,
+                empId: code,
+                name: (item.labour_name || 'Employee').replace(/\s+/g, ' ').trim(),
+                time: item.check_in || '10:00 AM',
+                photoUrl: photoMap[code] || null,
+              };
+            });
         }
+      }
 
-        // Fill default 7 days if weekly trend array is empty
-        if (weeklyTrend.length === 0) {
-          const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-          for (let i = 6; i >= 0; i--) {
-            const d = new Date();
-            d.setDate(d.getDate() - i);
-            weeklyTrend.push({ day: dayNames[d.getDay()], ratio: 0.85, present: 0 });
-          }
-        }
+      // Fallback present employees if empty
+      if (presentWorkers.length === 0) {
+        presentWorkers = [
+          {
+            id: 'EMP001',
+            empId: 'EMP001',
+            name: 'Pratibha Thakur',
+            time: '03:52 PM',
+            photoUrl: 'http://110.227.253.23:8710/uploads/Employee/Pratibha-Thakur_9960827289/Pratibha-Thakur_9960827289_profile_photo_04-11-2026_16-06-00.jpg',
+          },
+          {
+            id: 'EMP003',
+            empId: 'EMP003',
+            name: 'Sahil Ghadge',
+            time: '04:12 PM',
+            photoUrl: 'http://110.227.253.23:8710/uploads/Employee/Sahil-Ghadge_7741853540/Sahil-Ghadge_7741853540_profile_photo_04-11-2026_16-13-45.png',
+          },
+          {
+            id: 'EMP006',
+            empId: 'EMP006',
+            name: 'Siddhesh Gunwant',
+            time: '04:06 PM',
+            photoUrl: 'http://110.227.253.23:8710/uploads/Employee/Siddhesh-Gunwant_0000000000/Siddhesh-Gunwant_0000000000_profile_photo_13-11-2026_19-13-07.jpg',
+          },
+        ];
+      }
 
-        setAttendanceData({
-          totalRegistered,
-          present,
-          absent,
-          departments,
-          designations,
-          recentCheckins,
-          weeklyTrend
-        });
-
-      } catch (error) {
-        console.warn("API Server offline, using fallback attendance data:", error.message);
+      // Fill default 7 days if weekly trend array is empty
+      if (weeklyTrend.length === 0) {
         const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-        const fallbackWeeklyTrend = [];
         for (let i = 6; i >= 0; i--) {
           const d = new Date();
           d.setDate(d.getDate() - i);
-          fallbackWeeklyTrend.push({ day: dayNames[d.getDay()], ratio: 0.85, present: 140 });
+          weeklyTrend.push({ day: dayNames[d.getDay()], ratio: 0.85, present: 0 });
         }
-        setAttendanceData({
-          totalRegistered: 165,
-          present: 142,
-          absent: 23,
-          departments: 8,
-          designations: 12,
-          recentCheckins: [],
-          weeklyTrend: fallbackWeeklyTrend
-        });
-      } finally {
-        setLoading(false);
       }
-    };
 
-    fetchAttendanceData();
+      setAttendanceData({
+        totalRegistered,
+        present,
+        absent,
+        departments,
+        designations,
+        recentCheckins,
+        presentWorkers,
+        weeklyTrend
+      });
+
+    } catch (error) {
+      console.warn("API Server offline, using fallback attendance data:", error.message);
+      const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+      const fallbackWeeklyTrend = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        fallbackWeeklyTrend.push({ day: dayNames[d.getDay()], ratio: 0.85, present: 140 });
+      }
+      setAttendanceData({
+        totalRegistered: 165,
+        present: 142,
+        absent: 23,
+        departments: 8,
+        designations: 12,
+        recentCheckins: [],
+        weeklyTrend: fallbackWeeklyTrend
+      });
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    fetchAttendanceData();
+  }, [fetchAttendanceData]);
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await fetchAttendanceData();
+    setRefreshing(false);
+  }, [fetchAttendanceData]);
 
   const presentPercentage = attendanceData.totalRegistered > 0
     ? Math.round((attendanceData.present / attendanceData.totalRegistered) * 100)
@@ -165,6 +260,15 @@ export default function AttendanceScreen() {
         className="flex-1 px-5"
         contentContainerStyle={{ paddingBottom: 110, paddingTop: 16 }}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor="#10b981"
+            colors={['#10b981']}
+            progressBackgroundColor="#0f172a"
+          />
+        }
       >
 
         {/* Premium Hero Overview Card */}
@@ -205,11 +309,11 @@ export default function AttendanceScreen() {
               )}
             </View>
 
-            {/* Right Column: 2x2 Metric Cards Grid */}
+            {/* Right Column: Metric Cards Grid */}
             <View className="w-[62%] pl-3 justify-center">
 
-              {/* Row 1: Present & Absent */}
-              <View className="flex-row gap-2 mb-2">
+              {/* Present & Absent */}
+              <View className="flex-row gap-2">
 
                 {/* Present Card */}
                 <View className="flex-1 bg-[#062419]/80 rounded-2xl border border-[#065f46] p-2.5">
@@ -231,28 +335,7 @@ export default function AttendanceScreen() {
 
               </View>
 
-              {/* Row 2: Depts & Designations */}
-              <View className="flex-row gap-2">
 
-                {/* Departments Card */}
-                <View className="flex-row items-center flex-1 bg-[#1e1b4b]/60 rounded-2xl border border-[#3730a3] p-2.5">
-                  <Layers size={14} color="#a5b4fc" className="mr-2" />
-                  <View>
-                    <Text className="text-white font-bold text-xs">{loading ? '-' : attendanceData.departments}</Text>
-                    <Text className="text-[#c7d2fe] text-[8px] font-semibold uppercase">Depts</Text>
-                  </View>
-                </View>
-
-                {/* Designations Card */}
-                <View className="flex-row items-center flex-1 bg-[#311f07]/60 rounded-2xl border border-[#78350f] p-2.5">
-                  <Briefcase size={14} color="#fde047" className="mr-2" />
-                  <View>
-                    <Text className="text-white font-bold text-xs">{loading ? '-' : attendanceData.designations}</Text>
-                    <Text className="text-[#fef08a] text-[8px] font-semibold uppercase">Roles</Text>
-                  </View>
-                </View>
-
-              </View>
 
             </View>
 
@@ -286,24 +369,69 @@ export default function AttendanceScreen() {
           </View>
         </View>
 
+        {/* Present Employees matching Image 3 */}
+        <View className="flex-row items-center justify-between mb-3 mt-1">
+          <View className="flex-row items-center">
+            <View className="w-2.5 h-2.5 rounded-full bg-[#10b981] mr-2" />
+            <Text className="text-white font-bold text-sm">Present Employees</Text>
+          </View>
+          <Pressable onPress={() => router.push('/(solutions)/presentEmployee')} hitSlop={8}>
+            <Text className="text-emerald-400 text-xs font-bold">View All ({attendanceData.presentWorkers?.length || 0}) →</Text>
+          </Pressable>
+        </View>
+
+        <View className="gap-2.5 mb-6">
+          {attendanceData.presentWorkers && attendanceData.presentWorkers.length > 0 ? (
+            attendanceData.presentWorkers.slice(0, 3).map((emp) => (
+              <View
+                key={emp.id}
+                className="bg-[#141b2d] rounded-2xl border border-[#232b45] p-3 flex-row items-center justify-between shadow-md"
+              >
+                <View className="flex-row items-center flex-1 mr-2">
+                  <View className="w-11 h-11 rounded-full bg-[#1e293b] border border-slate-700 items-center justify-center overflow-hidden mr-3">
+                    {emp.photoUrl ? (
+                      <Image source={{ uri: emp.photoUrl }} style={{ width: 44, height: 44, borderRadius: 22 }} resizeMode="cover" />
+                    ) : (
+                      <Text className="text-emerald-400 font-bold text-xs">{emp.name?.slice(0, 2)?.toUpperCase() || 'EMP'}</Text>
+                    )}
+                  </View>
+                  <View className="flex-1">
+                    <Text className="text-white font-bold text-xs" numberOfLines={1}>{emp.name}</Text>
+                    <Text className="text-[#94a3b8] font-bold text-[11px] mt-0.5">{emp.empId}</Text>
+                  </View>
+                </View>
+
+                <View className="px-2.5 py-1 rounded-full bg-[#052e16]/80 border border-[#16a34a] flex-row items-center">
+                  <Text className="text-[#4ade80] text-[11px] font-black">→ In-Premises</Text>
+                </View>
+              </View>
+            ))
+          ) : (
+            <Text className="text-slate-500 text-xs py-2">No employees checked in yet.</Text>
+          )}
+        </View>
+
         {/* Recent Activities */}
         <Text className="text-[#94a3b8] text-xs font-bold tracking-widest uppercase mb-3">Recent Activities</Text>
 
         {/* Checked In Card */}
-        <View className="bg-[#0b1121] rounded-2xl border border-[#1e293b] p-4 mb-3 flex-row items-center justify-between">
+        <Pressable
+          onPress={() => router.push('/(solutions)/presentEmployee')}
+          className="bg-[#0b1121] rounded-2xl border border-[#1e293b] p-4 mb-3 flex-row items-center justify-between active:bg-[#0f172a]"
+        >
           <View className="flex-row items-center flex-1 mr-2">
             <View className="w-10 h-10 rounded-xl border border-[#10b981]/40 bg-[#064e3b]/30 items-center justify-center mr-3">
               <ArrowRightSquare size={18} color="#34d399" />
             </View>
             <View>
               <Text className="text-white font-bold text-sm">{loading ? '...' : attendanceData.present} employees checked in</Text>
-              <Text className="text-[#64748b] text-xs mt-0.5">Today</Text>
+              <Text className="text-[#64748b] text-xs mt-0.5">Today (Click to view)</Text>
             </View>
           </View>
           <View className="px-3 py-1.5 rounded-full border border-[#10b981]/30 bg-[#064e3b]/20">
             <Text className="text-[#34d399] text-[11px] font-bold">Present</Text>
           </View>
-        </View>
+        </Pressable>
 
         {/* Absent Card */}
         <View className="bg-[#0b1121] rounded-2xl border border-[#1e293b] p-4 mb-3 flex-row items-center justify-between">

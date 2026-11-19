@@ -1,7 +1,8 @@
-import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
+import { useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, ImageBackground, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { getStorageItem, setStorageItem } from '../../utils/storage';
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -11,6 +12,21 @@ export default function LoginScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  // Automatically load saved credentials (including latest changed password)
+  useEffect(() => {
+    const loadSavedCredentials = async () => {
+      try {
+        const storedEmail = await getStorageItem('saved_email');
+        const storedPassword = await getStorageItem('saved_password');
+        if (storedEmail) setEmail(storedEmail);
+        if (storedPassword) setPassword(storedPassword);
+      } catch (e) {
+        console.log('Error loading saved credentials:', e);
+      }
+    };
+    loadSavedCredentials();
+  }, []);
 
   const handleLogin = async () => {
     if (!email.trim() || !password.trim()) {
@@ -73,10 +89,19 @@ export default function LoginScreen() {
             organization_id: 1
           };
 
+          // Save to AsyncStorage (ensures persistence on physical mobile devices)
+          await setStorageItem('user', extractedUser);
+          if (data.token) await setStorageItem('token', data.token);
+          if (data.session_token) await setStorageItem('session_token', data.session_token);
+          await setStorageItem('saved_email', email.trim());
+          await setStorageItem('saved_password', password.trim());
+
           if (typeof window !== 'undefined' && window.localStorage) {
             localStorage.setItem('user', JSON.stringify(extractedUser));
             if (data.token) localStorage.setItem('token', data.token);
             if (data.session_token) localStorage.setItem('session_token', data.session_token);
+            localStorage.setItem('saved_email', email.trim());
+            localStorage.setItem('saved_password', password.trim());
           }
 
           // Successful match -> Navigate to Dashboard

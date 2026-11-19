@@ -2,21 +2,16 @@
   "expo": {
     "name": "RIOS Connect",
     "slug": "rios-connect",
-    "owner": "siddheshgunwant",
+    "owner": "siddheshgunwant15",
     "version": "1.0.0",
     "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
     "icon": "./assets/images/icon.png",
     "scheme": "mobileapp",
-    "splash": {
-      "image": "./assets/images/icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#000000"
-    },
     "ios": {
       "supportsTablet": true
     },
     "android": {
-      "usesCleartextTraffic": true,
       "softwareKeyboardLayoutMode": "pan",
       "adaptiveIcon": {
         "backgroundColor": "#000000",
@@ -24,7 +19,6 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "permissions": [
         "READ_EXTERNAL_STORAGE",
@@ -37,6 +31,7 @@
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
+      "./plugins/withCleartextTraffic.js",
       "expo-router",
       [
         "expo-splash-screen",
@@ -65,7 +60,7 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "5d56ee63-1102-41c3-acde-1a34278e0176"
+        "projectId": "f7748af7-a263-4dc3-af44-44b8a6be6b3b"
       }
     }
   }

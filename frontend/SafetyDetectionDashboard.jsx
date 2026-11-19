@@ -1,33 +1,33 @@
-import { useState, useEffect, useCallback, useRef } from "react";
-import PageHeader from "../../ui/common/PageHeader";
-import { useTheme } from "../../ui/Settings/themeUtils";
 import {
-  Camera,
-  HardHat,
-  Flame,
-  ShieldAlert,
   AlertTriangle,
-  ChevronRight,
   ArrowRight,
+  Camera,
+  ChevronRight,
   Clock,
-  RefreshCw,
+  Flame,
+  HardHat,
   Layers,
+  RefreshCw,
+  ShieldAlert,
   TrendingUp,
 } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  PieChart,
-  Pie,
+  CartesianGrid,
   Cell,
-  ResponsiveContainer,
-  LineChart,
+  Legend,
   Line,
+  LineChart,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
   XAxis,
   YAxis,
-  Tooltip,
-  CartesianGrid,
-  Legend,
 } from "recharts";
 import { DETECTION_API_URL } from "../../../config.js";
+import PageHeader from "../../ui/common/PageHeader";
+import { useTheme } from "../../ui/Settings/themeUtils";
 
 // API Configuration
 const SAFETY_API_URL = "http://110.227.253.23:8707";

@@ -1,14 +1,32 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import {
-  Users, UserCheck, UserX, Camera, ShieldAlert, Activity,
-  Video, Truck, Eye, Bell, LayoutDashboard, CalendarCheck,
-  UserPlus, AlertCircle, AlertTriangle, Shield, Layers,
-  Bot, RefreshCw, Clock, CheckCircle, TrendingUp,
-  Package, ArrowUpDown, MapPin, Home, BarChart3, ClipboardList,
-  Clock as ClockIcon, AlertOctagon, Wifi, WifiOff, LogIn, LogOut,
-  Coffee, Briefcase, Car, Calendar, TrendingDown, DoorOpen, FileText,
-  ChevronDown
+  AlertTriangle,
+  Bell,
+  Briefcase,
+  Calendar,
+  CalendarCheck,
+  Camera,
+  CheckCircle,
+  Clock,
+  Clock as ClockIcon,
+  DoorOpen,
+  Eye,
+  FileText,
+  Layers,
+  LayoutDashboard,
+  LogIn, LogOut,
+  MapPin,
+  RefreshCw,
+  Shield,
+  ShieldAlert,
+  Truck,
+  UserCheck,
+  UserPlus,
+  Users,
+  UserX,
+  Video,
+  Wifi, WifiOff
 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTheme } from "../../ui/Settings/themeUtils";
 
 // API Configuration
@@ -17,7 +35,7 @@ const API_URL_CAMERA = "http://110.227.253.23:8702";
 const API_URL_TRANSPORT = "http://110.227.253.23:8730";
 const API_URL_VISITOR = "http://110.227.253.23:8730"; // Visitor API base URL
 const INSTRUCTION_API_URLS = "http://110.227.253.23:8703";
-const ASSEMBLY_API_URLS = import.meta.env.VITE_ASSEMBLY_API_URLS || "http://110.227.253.23:8709";
+const ASSEMBLY_API_URLS = import.meta.env.VITE_ASSEMBLY_API_URLS || "http://110.227.253.23:8708";
 
 // ─── Custom Hooks ──────────────────────────────────────────────────────────────
 const useTooltip = () => {

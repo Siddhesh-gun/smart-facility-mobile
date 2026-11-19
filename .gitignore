@@ -41,3 +41,10 @@ app-example
 # generated native folders
 /ios
 /android
+
+# local archives and backend
+*.zip
+Rios Backend/
+assets/mobile_screens/
+__pycache__/
+

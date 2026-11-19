@@ -40,7 +40,14 @@ app-example
 
 # generated native folders
 /ios
-/android
+# /android
 
 # ignore lockfile to force npm install instead of npm ci
 package-lock.json
+
+# large local assets and archives
+*.zip
+Rios Backend/
+assets/mobile_screens/
+__pycache__/
+

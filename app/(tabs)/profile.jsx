@@ -1,12 +1,26 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, ScrollView, Pressable, Image, Modal, Alert } from 'react-native';
-import { 
-  Pencil, BadgeCheck, Mail, Phone, 
-  Briefcase, Badge, Shield, Calendar, User, 
-  Lock, LogOut, ChevronRight, MessageCircle, Info, Camera, ImageIcon, X, FolderGit2, Building2
-} from 'lucide-react-native';
-import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
+import { useRouter } from 'expo-router';
+import {
+  BadgeCheck,
+  Building2,
+  Camera,
+  ChevronRight,
+  FolderGit2,
+  ImageIcon,
+  Info,
+  Lock, LogOut,
+  Mail,
+  MessageCircle,
+  Pencil,
+  Phone,
+  Shield,
+  User,
+  X
+} from 'lucide-react-native';
+import { useEffect, useState } from 'react';
+import { Alert, Image, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { API_URLS } from '../../utils/config';
+import { getStorageItem, removeStorageItem, setStorageItem } from '../../utils/storage';
 
 export default function Profile() {
   const router = useRouter();
@@ -28,38 +42,37 @@ export default function Profile() {
   useEffect(() => {
     const fetchApiUser = async () => {
       try {
-        if (typeof window !== 'undefined' && window.localStorage) {
-          const storedUserStr = localStorage.getItem('user');
-          if (storedUserStr) {
-            const parsed = JSON.parse(storedUserStr);
-            setUserData(parsed);
-          }
+        const storedUserStr = await getStorageItem('user');
+        if (storedUserStr) {
+          const parsed = typeof storedUserStr === 'string' ? JSON.parse(storedUserStr) : storedUserStr;
+          setUserData(parsed);
+        }
 
-          const token = localStorage.getItem('token');
-          if (token) {
-            // Attempt to fetch latest profile data from API endpoint if available
-            try {
-              const res = await fetch('http://110.227.253.23:8701/api/users/profile', {
-                headers: {
-                  'Authorization': `Bearer ${token}`,
-                  'Accept': 'application/json'
-                }
-              });
-              if (res.ok) {
-                const liveData = await res.json();
-                if (liveData && (liveData.user || liveData.data)) {
-                  const updatedUser = liveData.user || liveData.data;
-                  setUserData(updatedUser);
-                  localStorage.setItem('user', JSON.stringify(updatedUser));
-                }
+        const token = await getStorageItem('token');
+        if (token) {
+          // Attempt to fetch latest profile data from API endpoint if available
+          try {
+            const authBase = API_URLS?.AUTH || 'http://110.227.253.23:8701';
+            const res = await fetch(`${authBase}/api/users/profile`, {
+              headers: {
+                'Authorization': `Bearer ${token}`,
+                'Accept': 'application/json'
               }
-            } catch (apiErr) {
-              // Gracefully continue using stored API user data
+            });
+            if (res.ok) {
+              const liveData = await res.json();
+              if (liveData && (liveData.user || liveData.data)) {
+                const updatedUser = liveData.user || liveData.data;
+                setUserData(updatedUser);
+                await setStorageItem('user', updatedUser);
+              }
             }
+          } catch (e) {
+            console.log('Profile API fetch warning:', e);
           }
         }
       } catch (err) {
-        console.log('Error reading stored API user:', err);
+        console.log('Error loading stored profile data:', err);
       }
     };
 
@@ -129,21 +142,21 @@ export default function Profile() {
         <Text className="text-[#94a3b8] text-sm mt-1">Manage your account information and preferences.</Text>
       </View>
 
-      <ScrollView 
-        className="flex-1" 
+      <ScrollView
+        className="flex-1"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 120, paddingTop: 8 }}
       >
 
         {/* Hero User Card */}
         <View className="mx-4 bg-[#0a0f1c] border border-[#1e3a8a]/60 rounded-3xl p-5 mb-8 shadow-2xl shadow-blue-900/20">
-          
+
           <View className="flex-row items-center mb-6">
             {/* Avatar Section with Edit Badge */}
             <Pressable onPress={() => setModalVisible(true)} className="relative mr-4">
               <View className="w-20 h-20 rounded-full border-2 border-[#3b82f6] items-center justify-center overflow-hidden bg-[#1e293b]">
-                <Image 
-                  source={{ uri: displayAvatar }} 
+                <Image
+                  source={{ uri: displayAvatar }}
                   style={{ width: '100%', height: '100%' }}
                 />
                 <View className="absolute inset-0 bg-[#3b82f6]/10" />
@@ -167,7 +180,7 @@ export default function Profile() {
               <Text className="text-[#3b82f6] text-xs font-semibold uppercase tracking-wider mb-1">
                 {userData.role || 'user'}
               </Text>
-              
+
               <Text className="text-[#64748b] text-[10px] mb-3">
                 Rajyug Solutions Pvt. Ltd.
               </Text>
@@ -190,7 +203,7 @@ export default function Profile() {
 
           {/* Dynamic Footer Metrics Cards from Login Data */}
           <View className="flex-row border-t border-[#1e293b] pt-4 justify-between">
-            
+
             {/* User ID */}
             <View className="items-center flex-1 border-r border-[#1e293b]/50 px-1">
               <View className="w-7 h-7 rounded-lg bg-[#1e3a8a]/30 items-center justify-center mb-2">
@@ -240,9 +253,9 @@ export default function Profile() {
 
         {/* Action Cards List */}
         <View className="px-4 mb-8">
-          
+
           {/* Change Password Card */}
-          <Pressable 
+          <Pressable
             className="bg-[#0a0f1c] border border-[#1e293b] rounded-2xl p-4 mb-3 flex-row items-center active:opacity-80"
             onPress={() => router.push('/(auth)/change-password')}
           >
@@ -257,7 +270,7 @@ export default function Profile() {
           </Pressable>
 
           {/* About Rajyug Solutions Card */}
-          <Pressable 
+          <Pressable
             className="bg-[#0a0f1c] border border-[#1e293b] rounded-2xl p-4 mb-3 flex-row items-center active:opacity-80"
             onPress={() => router.push('/about')}
           >
@@ -272,7 +285,7 @@ export default function Profile() {
           </Pressable>
 
           {/* Support Chat Card */}
-          <Pressable 
+          <Pressable
             className="bg-[#0a0f1c] border border-[#1e293b] rounded-2xl p-4 mb-3 flex-row items-center active:opacity-80"
             onPress={() => router.push('/chat')}
           >
@@ -287,12 +300,11 @@ export default function Profile() {
           </Pressable>
 
           {/* Logout Card */}
-          <Pressable 
+          <Pressable
             className="bg-[#0a0f1c] border border-[#1e293b] rounded-2xl p-4 mb-3 flex-row items-center active:opacity-80"
-            onPress={() => {
-              if (typeof window !== 'undefined' && window.localStorage) {
-                localStorage.removeItem('user');
-              }
+            onPress={async () => {
+              await removeStorageItem('user');
+              await removeStorageItem('token');
               router.replace('/(auth)/login');
             }}
           >
@@ -317,17 +329,17 @@ export default function Profile() {
         animationType="fade"
         onRequestClose={() => setModalVisible(false)}
       >
-        <Pressable 
+        <Pressable
           className="flex-1 bg-black/70 justify-end"
           onPress={() => setModalVisible(false)}
         >
-          <Pressable 
+          <Pressable
             className="bg-[#0b1121] border-t border-slate-800 rounded-t-3xl p-6"
             onPress={(e) => e.stopPropagation()}
           >
             <View className="flex-row justify-between items-center mb-5">
               <Text className="text-white font-bold text-base">Change Profile Photo</Text>
-              <Pressable 
+              <Pressable
                 onPress={() => setModalVisible(false)}
                 className="w-8 h-8 rounded-full bg-slate-800/80 items-center justify-center"
               >
@@ -336,7 +348,7 @@ export default function Profile() {
             </View>
 
             {/* Option 1: Take Photo */}
-            <Pressable 
+            <Pressable
               onPress={handleTakePhoto}
               className="flex-row items-center p-4 bg-slate-900 border border-slate-800 rounded-2xl mb-3 active:bg-slate-800"
             >
@@ -351,7 +363,7 @@ export default function Profile() {
             </Pressable>
 
             {/* Option 2: Choose from Gallery */}
-            <Pressable 
+            <Pressable
               onPress={handlePickFromGallery}
               className="flex-row items-center p-4 bg-slate-900 border border-slate-800 rounded-2xl active:bg-slate-800"
             >

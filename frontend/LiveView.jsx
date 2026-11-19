@@ -1,43 +1,23 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import axios from "axios";
 import {
-  Menu,
-  Home,
-  Monitor,
-  Camera as CameraIcon,
-  Image as ImageIcon,
-  FileText,
-  Settings,
-  Clock,
-  Bell,
-  ChevronDown,
-  Volume2,
-  Video,
+  ArrowRight,
+  Bell as BellIcon,
+  Flame,
+  HardHat,
   Maximize2,
   Settings as SettingsIcon,
-  HardHat,
-  Shirt,
-  Flame,
-  AlertTriangle,
-  Cloud,
-  ArrowRight,
-  Users,
-  Bell as BellIcon,
   Shield,
   ShieldAlert,
-  Activity,
-  X,
-  Check,
+  X
 } from "lucide-react";
-import { useTheme } from "../../ui/Settings/themeUtils";
-import PageHeader from "../../ui/common/PageHeader";
-import Card, {
-  StatsCard,
-  CardContent,
-  CardTitle,
-  CardHeader,
-} from "../../ui/common/Card";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
+import { useTheme } from "../../ui/Settings/themeUtils";
+import Card, {
+  CardContent,
+  CardHeader
+} from "../../ui/common/Card";
+import PageHeader from "../../ui/common/PageHeader";
 
 // API Configuration
 const API_URL_CAMERA = "http://110.227.253.23:8707";

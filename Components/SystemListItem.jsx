@@ -6,7 +6,9 @@ import * as LucideIcons from "lucide-react-native";
 
 export default function SystemListItem({ system }) {
   const { colorScheme } = useColorScheme();
-  const IconComponent = LucideIcons[system.iconName] || LucideIcons.Circle;
+  const IconName = system?.iconName || 'Circle';
+  // eslint-disable-next-line import/namespace
+  const IconComponent = LucideIcons[IconName] || LucideIcons.Circle;
 
   return (
     <Link href={`/system/${system.id}`} asChild>

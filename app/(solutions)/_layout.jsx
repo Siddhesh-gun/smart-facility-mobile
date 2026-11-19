@@ -10,6 +10,8 @@ export default function SolutionsLayout() {
       <Stack.Screen name="safety" />
       <Stack.Screen name="transport" />
       <Stack.Screen name="timesheet" />
+      <Stack.Screen name="visitor" />
+      <Stack.Screen name="person" />
     </Stack>
   );
 }

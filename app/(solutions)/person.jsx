@@ -1,10 +1,17 @@
 import { useRouter } from 'expo-router';
-import { 
-  ChevronLeft, Users, RotateCw, Settings, Calendar, Clock, 
-  ArrowUp, ArrowDown, TrendingUp 
+import {
+  ArrowDown,
+  ArrowUp,
+  Calendar,
+  ChevronLeft,
+  Clock,
+  RotateCw, Settings,
+  TrendingUp,
+  Users
 } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { API_URLS, BASE_SERVER_URL } from '../../utils/config';
 
 export default function PersonScreen() {
   const router = useRouter();
@@ -25,7 +32,7 @@ export default function PersonScreen() {
   useEffect(() => {
     const updateDateTime = () => {
       const now = new Date();
-      
+
       // Format Date: 30 Jul 2026
       const day = now.getDate();
       const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -50,54 +57,64 @@ export default function PersonScreen() {
   }, []);
 
   // Fetch live Head Count API data
-  useEffect(() => {
-    const fetchPersonData = async () => {
-      try {
-        const fetchWithTimeout = async (url, timeoutMs = 3500) => {
-          const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), timeoutMs);
-          try {
-            const res = await fetch(url, { signal: controller.signal });
-            clearTimeout(timer);
-            return res;
-          } catch (e) {
-            clearTimeout(timer);
-            return null;
-          }
-        };
+  const [refreshing, setRefreshing] = useState(false);
 
-        const todayDate = new Date().toISOString().split('T')[0];
-        const res = await fetchWithTimeout(`http://110.227.253.23:8602/api/v1/labour/daily?from=${todayDate}`) 
-                 || await fetchWithTimeout(`http://110.227.253.23:8710/api/v1/dashboard`);
-
-        if (res && res.ok) {
-          const json = await res.json();
-          if (json.success && json.data) {
-            const inside = json.data.present || json.data.total_present || json.data.inside || 0;
-            const totalIn = json.data.totalIn || json.data.total_in || inside;
-            const totalOut = json.data.totalOut || json.data.total_out || json.data.absent || 0;
-            setPersonData({
-              inside,
-              totalIn,
-              totalOut,
-              inFrame: json.data.inFrame || 0,
-              outFrame: json.data.outFrame || 0
-            });
-          }
+  const fetchPersonData = useCallback(async () => {
+    try {
+      const fetchWithTimeout = async (url, timeoutMs = 3500) => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          const res = await fetch(url, { signal: controller.signal });
+          clearTimeout(timer);
+          return res;
+        } catch (e) {
+          clearTimeout(timer);
+          return null;
         }
-      } catch (err) {
-        console.log("Failed to fetch Head Count data:", err.message);
-      } finally {
-        setLoading(false);
-      }
-    };
+      };
 
-    fetchPersonData();
+      const todayDate = new Date().toISOString().split('T')[0];
+      const attendanceBase = API_URLS?.ATTENDANCE || 'http://110.227.253.23:8602';
+      const empBase = `${BASE_SERVER_URL || 'http://110.227.253.23'}:8710`;
+      const res = await fetchWithTimeout(`${attendanceBase}/api/v1/labour/daily?from=${todayDate}`)
+        || await fetchWithTimeout(`${empBase}/api/v1/dashboard`);
+
+      if (res && res.ok) {
+        const json = await res.json();
+        if (json.success && json.data) {
+          const inside = json.data.present || json.data.total_present || json.data.inside || 0;
+          const totalIn = json.data.totalIn || json.data.total_in || inside;
+          const totalOut = json.data.totalOut || json.data.total_out || json.data.absent || 0;
+          setPersonData({
+            inside,
+            totalIn,
+            totalOut,
+            inFrame: json.data.inFrame || 0,
+            outFrame: json.data.outFrame || 0
+          });
+        }
+      }
+    } catch (err) {
+      console.log("Failed to fetch Head Count data:", err.message);
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    fetchPersonData();
+  }, [fetchPersonData]);
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await fetchPersonData();
+    setRefreshing(false);
+  }, [fetchPersonData]);
 
   return (
     <View className="flex-1 bg-[#090d16]">
-      
+
       {/* Top Main Navigation Header matching screenshot */}
       <View className="pt-12 pb-4 px-4 bg-[#060911] border-b border-slate-800/80">
         <View className="flex-row items-center justify-between flex-wrap gap-2">
@@ -149,10 +166,19 @@ export default function PersonScreen() {
         </View>
       </View>
 
-      <ScrollView 
-        className="flex-1 px-4" 
-        contentContainerStyle={{ paddingBottom: 40, paddingTop: 16 }} 
+      <ScrollView
+        className="flex-1 px-4"
+        contentContainerStyle={{ paddingBottom: 40, paddingTop: 16 }}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor="#818cf8"
+            colors={['#818cf8']}
+            progressBackgroundColor="#1e293b"
+          />
+        }
       >
         {/* 3 Main Display Columns / Cards */}
         <View className="flex-col lg:flex-row gap-4">
@@ -164,7 +190,7 @@ export default function PersonScreen() {
               <View className="flex-1 mr-2">
                 <Text className="text-emerald-400 font-bold text-base">Camera - IN</Text>
                 <Text className="text-slate-500 text-[10px] font-mono mt-0.5" numberOfLines={1}>
-                  rtsp://admin:Admin123@192.168.1.17:554
+                  rtsp://admin:Admin123@110.227.253.23:554
                 </Text>
               </View>
               <View className="px-2.5 py-1 rounded-full bg-emerald-950/60 border border-emerald-500/40 flex-row items-center">
@@ -214,7 +240,7 @@ export default function PersonScreen() {
               <View className="flex-1 mr-2">
                 <Text className="text-rose-500 font-bold text-base">Camera - OUT</Text>
                 <Text className="text-slate-500 text-[10px] font-mono mt-0.5" numberOfLines={1}>
-                  rtsp://admin:Admin123@192.168.1.4:554
+                  rtsp://admin:Admin123@110.227.253.23:554
                 </Text>
               </View>
               <View className="px-2.5 py-1 rounded-full bg-rose-950/60 border border-rose-500/40 flex-row items-center">
@@ -259,7 +285,7 @@ export default function PersonScreen() {
 
           {/* ─────────────────── CARD 3: HEAD COUNT (PEOPLE INSIDE) ─────────────────── */}
           <View className="flex-1 bg-slate-900/60 rounded-2xl border border-slate-800/80 p-4 justify-between">
-            
+
             {/* Top Label */}
             <View className="items-center mt-2 mb-4">
               <Text className="text-blue-400 font-bold text-xs uppercase tracking-wider">
@@ -299,14 +325,14 @@ export default function PersonScreen() {
 
               {/* Capacity Control Buttons */}
               <View className="flex-row items-center gap-2">
-                <Pressable 
+                <Pressable
                   onPress={() => setCapacity(prev => Math.max(10, prev - 10))}
                   className="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700/60 active:bg-slate-800"
                 >
                   <Text className="text-slate-300 font-bold text-xs">-10</Text>
                 </Pressable>
 
-                <Pressable 
+                <Pressable
                   onPress={() => setCapacity(prev => prev + 10)}
                   className="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700/60 active:bg-slate-800"
                 >
