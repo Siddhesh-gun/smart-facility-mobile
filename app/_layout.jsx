@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 import GlobalAlertWatcher from '../components/GlobalAlertWatcher';
+import { initNotificationsAsync } from '../utils/notifications';
 import '../global.css';
 
 SplashScreen.hideAsync().catch(() => { });
@@ -11,6 +12,7 @@ SplashScreen.hideAsync().catch(() => { });
 export default function RootLayout() {
   useEffect(() => {
     SplashScreen.hideAsync().catch(() => { });
+    initNotificationsAsync().catch(() => { });
   }, []);
 
   return (

@@ -22,7 +22,9 @@
       "predictiveBackGestureEnabled": false,
       "permissions": [
         "READ_EXTERNAL_STORAGE",
-        "WRITE_EXTERNAL_STORAGE"
+        "WRITE_EXTERNAL_STORAGE",
+        "POST_NOTIFICATIONS",
+        "VIBRATE"
       ],
       "package": "com.siddhesh.riosconnect"
     },
@@ -47,6 +49,13 @@
         }
       ],
       "@react-native-community/datetimepicker",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/icon.png",
+          "color": "#ef4444"
+        }
+      ],
       "expo-web-browser",
       "expo-font",
       "expo-image",
